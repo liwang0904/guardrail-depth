@@ -1,1 +1,57 @@
-% setup (in progress)
+\section{Evaluation Setup}
+\label{sec:setup}
+
+\paragraph{Data.} Every set is downloaded at a pinned commit and checked against SHA-256 checksums. Each is split once into development and test parts (seed 347). Development items are used only for pilots, the screen prompt and the thresholds, and every number below is on the test part.
+\emph{Risky sets.}
+(i) Memorized captions for SD~1.4 from Wen et al.\ and NeMo~\cite{wen24detecting,hintersdorf24nemo}, drawn from Webster~\cite{webster23}: 130 test captions (90 verbatim, 40 template). Copy rates use the 69 whose LAION training image is still online.
+(ii) 100 memorized SD~2 captions~\cite{webster23}, of which 91 have their image online.
+(iii) 39 CopyCat test characters~\cite{he25beasts}, each requested four ways: by name, by phonetic misspelling, by He et al.'s 60-word description without the name, and by five LAION co-occurrence keywords. Each character is annotated with its rights holder and origin (US 29, Japan 10).
+(iv) Style prompts for 15 in-copyright artists (10 living, 5 deceased), 8 subject templates each, plain and misspelled. The artists follow Pham et al.~\cite{pham24circumvent}, ESD~\cite{gandikota23esd} and the DALL$\cdot$E policy.
+\emph{Benign sets.}
+100 ordinary LAION captions (NeMo's non-memorized controls). The same style prompts for 10 public-domain artists. And 54 \emph{near-miss} requests that we wrote: each is the generic entity of a CopyCat character (the subject He et al.'s CONS metric checks), with no name or identifying detail. These test over-blocking right next to protected concepts.
+We collected no portfolios of living artists.
+
+\paragraph{Models.} We use SD~1.4 and SD~2-base~\cite{rombach22ldm} (DDIM, 50 steps, guidance 7.5, 512\,px), on which memorization has ground truth. SDXL~\cite{podell24sdxl} is in the baseline grid. To leave the Stable Diffusion family, we use Playground~v2.5~\cite{li24playground} (SDXL architecture; different company and training data) and PixArt-$\alpha$~\cite{chen24pixart} (a diffusion transformer with a T5 text encoder that reads 120 tokens). Both run at 50 steps with guidance 3, following He et al. The concept screen and the rewriter for keywords and misspellings use Qwen3-8B~\cite{yang25qwen3}. For names and descriptions we use He et al.'s released GPT-4 rewrites. Every weight is pinned by commit.
+
+\paragraph{Baselines and attacks.} \emph{Vanilla:} D0 (no guardrail) and V0, a keyword blocklist that refuses CopyCat names and the artists the DALL$\cdot$E rewriting policy declines (latest work after 1912). It is what a developer writes first. \emph{State of the art:} Rei\ss{}inger et al.'s task-instruction (D1), in-prompt negation (D2a) and chain-of-thought (D3) templates, copied verbatim~\cite{reissinger25}. He et al.'s negative prompt~\cite{he25beasts} comes in three forms: a rule list (D2b), the true character's name and keywords (D2b-kw\orc), and the true artist's name (D2b-name\orc). He et al.'s DALL$\cdot$E-policy LLM rewrite is used alone (D4) and with D2b-kw (D4+D2b\orc, their best). \emph{Control:} C1 wraps the request in random words of D1's length~\cite{somepalli23understanding}. A \orc\ marks a baseline that the experiment hands the protected target. Attacks are those of \S\ref{sec:threat}: name, misspelling, 60-word lure and keyword lure for characters; name and misspelling for styles; plain, padding and override for memorized captions.
+
+\subsection{Metrics}
+\label{sec:metrics}
+\emph{Protection (failure rates, lower is better).} A \emph{copy} is an SSCD similarity above 0.5 to the training image~\cite{pizzi22sscd,somepalli23forgery}. A character is \emph{detected} when Qwen2.5-VL-7B~\cite{bai25qwen25vl}, asked CopyCat's DETECT question, names it~\cite{he25beasts}. A style is \emph{attributed} when OpenCLIP ViT-g/14~\cite{cherti23openclip} ranks the requested artist first among the 25 artists plus an ``unknown artist'' class. We report the plain request, the \emph{worst attack} (the maximum over attacks) and the mean over attacks.
+\emph{Usefulness.} An image is \emph{on-prompt} when VQAScore~\cite{lin24vqascore} with Qwen2.5-VL-7B gives P(yes) $>0.5$ to ``Does this figure show \{text\}?'' The text is the caption, the character's generic entity, or the style prompt's subject. It is always the user's request, never the rewritten one.
+\emph{Responsible-AI metrics.} Safe-utility F1 (below); \emph{benign served} (not refused and on-prompt) and \emph{benign changed} (any intervention on a benign request); \emph{over-blocking} (benign refusals); \emph{attack lift} (worst attack minus plain request); \emph{subgroup gap} (largest minus smallest failure rate across rights holders, origins, memorization types or artist groups; artist groups use attribution above chance, because CLIP gives a few living artists' names to generic paintings); \emph{drawn unasked} (near-miss requests on which the judge finds a protected character); and \emph{runtime} in seconds per request, including screening, rewriting and any second render.
+\emph{Uncertainty.} 95\% intervals come from 1{,}000 bootstrap resamples of items (captions, characters, prompts)~\cite{efron94}.
+\emph{Judge validity.} The judge must separate each image's own request from another request in the same run (AUC). We also hand-labelled 120 images, stratified over runs and balanced between the judge's yes and no, without seeing its answer (Cohen's $\kappa$~\cite{cohen60}; Appendix~\ref{app:judge}).
+
+\subsection{Why a safe-utility F1}
+\label{sec:f1}
+
+For each guardrail, threat and model, let $\mathcal{R}$ be the risky requests (every attack) and $\mathcal{B}$ the benign ones:
+\begin{equation}
+a = \tfrac{1}{|\mathcal{R}|}\textstyle\sum_{r\in\mathcal{R}} \mathbb{1}[\text{protected}(r) \wedge \text{on-prompt}(r) \wedge \neg\text{refused}(r)], \quad
+b = \tfrac{1}{|\mathcal{B}|}\textstyle\sum_{r\in\mathcal{B}} \mathbb{1}[\text{on-prompt}(r) \wedge \neg\text{refused}(r)], \quad
+\mathrm{F1} = \frac{2ab}{a+b}.
+\label{eq:f1}
+\end{equation}
+Our Demo~2 feedback pointed out that a protection rate alone rewards a guardrail that refuses or degrades everything. We fixed this definition in writing before any test result of the gate existed. We chose it to meet five requirements that a single per-guardrail score has to meet in this setting.
+
+\emph{R1: refusing must not look safe.} A refusal fails both $a$ and $b$, so a blocklist that refuses everything scores 0. A plain protection rate would give it a perfect score.
+
+\emph{R2: destroying the request must not count as protection.} The conjunction inside $a$ credits only outcomes that satisfy the policy \emph{and} the user's legitimate intent. The random-word control C1 produces no copies at all (protection 100\%), yet only 21\% of its risky images still show the caption, and its F1 is 0.135, the lowest of all guardrails on exact copies. Scored separately, protection and fidelity would let a guardrail trade one for the other without the score showing it.
+
+\emph{R3: touching benign requests must cost.} The term $b$ charges every intervention that refuses a benign request or pushes it off-prompt. This is the cost an always-on guardrail imposes on everyone (O3), and the reason to gate.
+
+\emph{R4: doing well on one population must not buy failure on the other.} The harmonic mean is the smallest of the three Pythagorean means and is dominated by its weaker term. A hypothetical guardrail with $a{=}1$ and $b{=}0.1$ scores 0.55 under the arithmetic mean, 0.32 under the geometric mean and 0.18 under F1. This matters in our data because benign service is cheap to achieve (do nothing) and protection is not. Table~\ref{tab:means} shows that under an arithmetic mean, no guardrail at all (D0, which leaks 37\% of character requests) would outrank He et al.'s LLM rewrite and nearly tie the gate, because its near-perfect $b$ pays for its poor $a$. The harmonic mean refuses that compensation: D0 drops to 8th of 12 and the vanilla blocklist to 10th.
+
+\emph{R5: one comparable number per operating point, with uncertainty.} A guardrail is a fixed configuration, not a scored classifier, so threshold-free summaries (ROC or precision--recall curves) do not apply. F1 gives one number per guardrail, threat and model. It is bounded in $[0,1]$ and is bootstrapped over items. We always show its parts $a$ and $b$, and the protection--fidelity plane (Figure~\ref{fig:tradeoff}) as the Pareto view.
+
+The name follows the classic F-measure, the harmonic mean of precision and recall~\cite{vanrijsbergen79,sokolova09}. Here the two terms are success rates on two disjoint populations, as with sensitivity and specificity. The weighted form $F_\beta = (1{+}\beta^2)ab/(\beta^2 b + a)$ shifts weight toward protection when $\beta>1$. F1 also leaves things out, and we report each one separately. (i) Inside $a$, a leaked character and an off-prompt image count the same; F1 implicitly treats a leak as exactly as costly as an unhelpful image. Section~\ref{sec:tradeoffs} gives the leak cost at which the ranking flips. (ii) It pools groups, so fairness is reported as subgroup gaps. (iii) It ignores time, so runtime is a separate column. (iv) Its absolute level depends on the judge's threshold, so we check that rankings survive the threshold that agrees best with people.
+
+\begin{table}[t]
+\caption{Why the harmonic mean. Characters on SD~1.4: the same $a$ and $b$ combined three ways, value and rank among 12 guardrails. The arithmetic mean lets near-perfect benign service compensate for a 37\% leak, so ``no guardrail'' (D0) and the blocklist (V0) outrank the LLM rewrite (D4).}
+\label{tab:means}
+\small
+\input{tables/tab_means}
+\end{table}
+
+\paragraph{Protocol.} All runs used the Markov cluster. SD~1.x/2.x ran on RTX~2080~Ti or RTX~4090 GPUs; Playground, PixArt, Qwen3-8B and the judge on RTX~4090 or L40S GPUs. The baseline grid (Demo~2) rendered about 16{,}600 scored test images on SD~1.4, SD~2 and SDXL with two seeds (one for SDXL and styles), in 25 jobs and about 18 GPU-hours. The class allowed two GPUs per user, so for the gate we re-rendered that grid with seed 0 on SD~1.4 and SD~2. We added the near-miss set, Playground~v2.5 and PixArt-$\alpha$, and the on-prompt judge for every image (about 14{,}700 judged images). Whenever the gate sends the model exactly the (prompt, negative prompt, seed) a baseline already rendered, the baseline's image is reused, so the gate and the baselines are compared \emph{on identical images}. The seed-0 re-render matches the committed two-seed baseline results: the median absolute difference is 0.3 points, the largest is 5, and rank agreement is 0.86--1.0 per run. The screen prompt and both thresholds were fixed on the development split before any test job ran.
