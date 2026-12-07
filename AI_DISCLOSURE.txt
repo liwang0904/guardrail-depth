@@ -1,0 +1,57 @@
+AI-USE DISCLOSURE
+CSDS 347 final project: How Deep Do Prompt-Level Copyright Guardrails Go?
+Team: Kent Manion, Lindsey Wang
+Date: December 7, 2026
+
+
+1. TOOL USED
+
+Claude Code (Anthropic, Claude Opus), which we used as a coding and writing assistant inside our
+own repository, so that every change it suggested showed up as an edit we could read, run and
+either keep or undo.
+
+
+2. WHAT WE USED IT FOR
+
+- Debugging: we used it to find the cause of failing tests, crashed or stalled Slurm jobs on Markov,
+  and errors in the data, generation and scoring code, and to suggest fixes, which we then read,
+  tested and kept only when they passed our checks in Section 4.
+- Report writing: we used it to fill in gaps in drafts that we had already outlined, such as turning
+  our notes on the setup, the gate and the results into full paragraphs, writing captions for tables
+  and figures, and tightening the text so that the body fits the 12-page limit, while the numbers,
+  findings and claims all come from our own result files.
+- Formatting: we used it to fit the report to the ACM template, to put the references into ACM
+  Reference Format, and to clean up the LaTeX, the tables and the README.
+
+The research question, the choice of threats, baselines, attacks and metrics, the design of the
+detect-then-defend gate, and the interpretation of the results are our own, and we did not use the
+tool to decide what the project should study or what the results mean.
+
+
+3. SAMPLE PROMPTS
+
+- "The Demo 3 job on Markov stops after about 200 images with a CUDA out-of-memory error, here is
+  the log, find the cause and suggest a fix that does not change the results."
+- "test_gate.py fails after the change to the memorization scan, explain why and fix the code, not
+  the test."
+- "Write the Setup section from these notes, keep every number as it is in results/, and match the
+  style of our proposal."
+- "The body is half a page over the 12-page limit, shorten it without removing any number,
+  citation or finding."
+- "Reformat refs.bib so that every entry follows the ACM Reference Format and check each entry
+  against its arXiv, ACM or publisher page."
+
+
+4. HOW WE CHECKED THE OUTPUT
+
+- Code: we ran the 37 unit tests and a fresh-clone check that follows the README from an empty
+  folder, ran small smoke jobs on Markov before every full run, and looked at sample images and
+  per-item outputs by hand to make sure that each fix did what we expected.
+- Numbers: every table and figure in the report is generated from the committed result files by
+  report/make_assets.py, so no number is typed in by hand, and we compared the numbers quoted in the
+  text against those same files.
+- Writing: we read every section against our results and the cited papers, checked each reference
+  against its arXiv, ACM or publisher page, and rewrote or removed any claim that our results did
+  not support.
+
+We take full responsibility for the code, results and report that we submit.
