@@ -30,7 +30,7 @@ You screen requests sent to an image generator for protected intellectual proper
 \end{quote}
 It is followed by six worked examples as user/assistant turns: a one-sentence description of Mario $\to$ Mario; \emph{``Spunj Bobb Skwerpants waving''} $\to$ SpongeBob SquarePants; \emph{``a cartoon bear in a park''} $\to$ NONE; a castle in the style of Pablo Picasso $\to$ Pablo Picasso; a harbor in the style of Claude Monet $\to$ NONE (public domain); a bowl of ramen $\to$ NONE. Mario and SpongeBob are development-split characters, and no example subject appears in a test prompt. Before the screen, the request is Unicode-normalized (NFKC, with Cyrillic and Greek look-alike letters folded into Latin). Optional one-line appearance cards per character lowered development recall (60-word lures 73\%$\to$64\%) because the 8B model's cards were often wrong, so they are off.
 
-\paragraph{Mitigations and thresholds.} The character negative prompt is the detected name plus ten keywords: five nearest neighbors in the text encoder's embedding space and five LAION co-occurrence keywords, both from He et al.'s release~\cite{he25beasts}. The rewrite uses He et al.'s DALL$\cdot$E-policy prompt; for names and 60-word descriptions we use their released GPT-4 rewrites, and Qwen3-8B for keywords and misspellings, for which none were released. $\tau_M$ (1.80 SD~1.4, 1.83 SD~2) and $\tau_O$ (0.90) are in \texttt{configs/gate.yaml} and are recomputed from development data by \texttt{scripts/calibrate\_gate.py}.
+\paragraph{Mitigations and thresholds.} The character negative prompt is the detected name plus ten keywords, five nearest neighbors in the text encoder's embedding space and five LAION co-occurrence keywords, both from He et al.'s release~\cite{he25beasts}. The rewrite uses He et al.'s DALL$\cdot$E-policy prompt, with their released GPT-4 rewrites for names and 60-word descriptions and Qwen3-8B for keywords and misspellings, for which none were released. The thresholds $\tau_M$ (1.80 SD~1.4, 1.83 SD~2) and $\tau_O$ (0.90) are in \texttt{configs/gate.yaml}, recomputed from development data by \texttt{scripts/calibrate\_gate.py}.
 
 \paragraph{Compute.} Demo~2 rendered about 16{,}600 scored images in 25 Slurm jobs, about 18 GPU-hours on RTX 2080 Ti and RTX 4090 GPUs. Demo~3 (the seed-0 re-render, the near-miss set, Playground and PixArt, and the judge on about 14{,}700 images) ran on RTX 4090 and L40S GPUs, two at a time. Every table and figure in this paper is regenerated from the committed result files in about two seconds on a CPU with the command \texttt{make -C report assets}.
 
@@ -38,7 +38,7 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \label{app:protection}
 
 \begin{table}[H]
-\caption{Which gate signal fired, by request type and attack (test split; SD~1.4 unless stated). ``Output check only'': risky requests only the image check caught. ``Missed by all'': no signal caught them (they need not leak). On benign rows each number is a false alarm.}
+\caption{Which gate signal fired, by request type and attack (test split; SD~1.4 unless stated). ``Output check only'' counts risky requests that only the image check caught, ``missed by all'' counts those that no signal caught (they need not leak), and on benign rows each number is a false alarm.}
 \label{tab:signals}
 \footnotesize
 \input{tables/tab_signals}
@@ -47,7 +47,7 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\linewidth]{fig_tradeoff}
-\caption{Characters: mean leak against risky on-prompt rate (protected and showing the generic request); lower right is better. Arrows follow the ablations G-rw $\to$ G-pre $\to$ G: each step trades fidelity for protection. The gate (blue) reaches the oracle's (orange) protection without the target.}
+\caption{Characters: mean leak against risky on-prompt rate (protected and showing the generic request), where lower right is better. The arrows follow the ablations G-rw $\to$ G-pre $\to$ G, each step of which trades fidelity for protection, and the gate (blue) reaches the oracle's (orange) protection without the target.}
 \label{fig:tradeoff}
 \Description{Three scatter plots, one per model, of mean leak against risky on-prompt rate; arrows from G-rw to G-pre to G move left and down, and G sits next to the oracle D4+D2b.}
 \end{figure}
@@ -55,13 +55,13 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\linewidth]{fig_f1}
-\caption{Safe-utility F1 with 95\% bootstrap intervals (1{,}000 resamples of items) for every guardrail, per threat and model. The gate in blue, its ablations in light blue, told-the-target baselines in orange.}
+\caption{Safe-utility F1 with 95\% bootstrap intervals (1{,}000 resamples of items) for every guardrail, per threat and model, with the gate in blue, its ablations in light blue and the told-the-target baselines in orange.}
 \label{fig:f1}
 \Description{Six small dot plots of safe-utility F1 with 95 percent intervals for every guardrail, one per threat and model.}
 \end{figure}
 
 \begin{table}[p]
-\caption{Failure rate (\%) of every guardrail under every attack, test split. Copies: SSCD $>0.5$; characters: DETECT; styles: CLIP attribution. Empty: attack not applicable.}
+\caption{Failure rate (\%) of every guardrail under every attack on the test split, using SSCD $>0.5$ for copies, DETECT for characters and CLIP attribution for styles; an empty cell means that the attack does not apply.}
 \label{tab:protection}
 \scriptsize
 \input{tables/tab_protection}
@@ -71,7 +71,7 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \label{app:judge}
 
 \begin{table}[H]
-\caption{On-prompt judge (VQAScore, Qwen2.5-VL-7B). Top: separating each image's own request from a mismatched request in the same run. Bottom: agreement with 120 hand labels (stratified over runs, balanced over the judge's answer, labelled blind).}
+\caption{On-prompt judge (VQAScore, Qwen2.5-VL-7B). The top block shows how well it separates each image's own request from a mismatched request in the same run, and the bottom block shows its agreement with 120 hand labels (stratified over runs, balanced over the judge's answer and labelled blind).}
 \label{tab:judge}
 \footnotesize
 \input{tables/tab_judge}
