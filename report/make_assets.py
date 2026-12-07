@@ -540,16 +540,16 @@ ASSETS = {
                          "before_after.csv, responsible_ai.csv, f1.csv"),
     "tab_ablation": (tab_ablation, "which character mitigation, and the break-even leak cost (Table 4)",
                      "ablation_mitigation.csv, subgroup_gaps.csv, f1.csv"),
-    "tab_signals": (tab_signals, "which gate signal fired per request type (Table 5)", "gate_signals.csv"),
-    "tab_subgroups": (tab_subgroups, "largest gap between groups (Table 6)", "subgroup_gaps.csv"),
-    "tab_judge": (tab_judge, "on-prompt judge validation and threshold sensitivity (appendix)",
+    "tab_signals": (tab_signals, "which gate signal fired per request type (Table 6, appendix)", "gate_signals.csv"),
+    "tab_subgroups": (tab_subgroups, "largest gap between groups (Table 5)", "subgroup_gaps.csv"),
+    "tab_judge": (tab_judge, "on-prompt judge validation and threshold sensitivity (Tables 8, 9)",
                   "judge_validation.csv, onprompt_threshold_sensitivity.csv"),
-    "tab_protection": (tab_protection, "every guardrail under every attack (appendix)", "protection.csv"),
+    "tab_protection": (tab_protection, "every guardrail under every attack (Table 7)", "protection.csv"),
     "tab_means": (tab_means, "why the harmonic mean: ranks under three ways to combine a and b (Table 2)", "f1.csv"),
     "fig_baselines": (fig_baselines, "baselines: leak under the worst attack vs. cost to benign requests (Figure 2)",
                       "before_after_all.csv, responsible_ai.csv"),
-    "fig_f1": (fig_f1, "safe-utility F1 with 95% intervals (Figure 3)", "f1.csv"),
-    "fig_tradeoff": (fig_tradeoff, "characters: leak vs. on-prompt, G / G-pre / G-rw (Figure 4)", "f1.csv"),
+    "fig_f1": (fig_f1, "safe-utility F1 with 95% intervals (Figure 4, appendix)", "f1.csv"),
+    "fig_tradeoff": (fig_tradeoff, "characters: leak vs. on-prompt, G / G-pre / G-rw (Figure 3, appendix)", "f1.csv"),
 }
 
 
