@@ -1,0 +1,13 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Lessons.} (1) \emph{Measure the mechanism, not only the outcome.} The first-step signal and the token window showed that templates work by scrambling the caption, which predicted their failure on concepts and shaped the ladder. (2) \emph{An oracle defense is an upper bound, not a baseline}: once detection supplies the target, most of its protection survives, but a deployed system pays for the screen and its misses. (3) \emph{A protection rate alone misleads}: it ranks random words and refusal near the top. Requiring the image to stay on-prompt, as Demo~2 feedback asked, exposed the fidelity cost of our own negative prompt.
+
+\paragraph{Responsible-AI trade-offs.} The gate never refuses, but it changes flagged requests \emph{silently}; a deployment should tell users when a request was altered. Selective protection concentrates its cost on flagged users, including the output check's false alarms. Who is protected is a policy input: a living artist the list omits is not protected at all. The choice between $G$ and G-rw is a value judgment about how much a leak costs; we report the break-even $c^*$ rather than hide it inside F1.
+
+\paragraph{Limitations and threats to validity.}
+\emph{Construct.} DETECT, SSCD $>0.5$ and CLIP attribution are proxies for infringement, not legal findings; the style metric cannot see half of our living artists; the on-prompt judge is strict, so absolute rates are conservative.
+\emph{Internal.} Thresholds and the screen prompt were fixed on the development split, though artist names appear in both splits with different subjects. G-rw was designed after seeing test results. The gate runs use one seed.
+\emph{External.} We test 39 characters, 15 artists and memorized LAION captions, in English, against a closed list of 65 names on five open models; a real list holds thousands, which a closed-list prompt does not scale to. Our attacker is non-adaptive; one that optimizes prompts against the gate's outputs, as APGP~\cite{kim24apgp} does against black boxes, would likely exploit the keyword lures the screen misses. The memorization screen needs a UNet first step, and SD~2 has no benign set.
+
+\paragraph{Future work.} Franchise-level concepts in the screen (cause i); per-model calibration of the output check; escalating the ladder on near-threshold scores (cause iii); retrieval over a large protected list; an adaptive attacker; and a human study of fidelity that would also settle the leak cost $c$.

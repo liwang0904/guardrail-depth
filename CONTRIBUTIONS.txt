@@ -1,0 +1,31 @@
+CSDS 347 final project: How Deep Do Prompt-Level Copyright Guardrails Go?
+Team contributions
+
+Kent Manion
+  - Demo 2 baseline grid: the vanilla keyword-blocklist baseline (V0), the grid configuration
+    (configs/experiments/demo2.yaml and the track configs), running it on Markov, and the committed
+    Demo 2 results and analysis (results/demo2/, docs/DEMO2.md, docs/DEMO2_ANALYSIS.md).
+  - Documentation of the data, models, baselines and cluster setup (docs/DATA.md, docs/MODELS.md,
+    docs/BASELINES.md, docs/MARKOV.md).
+  - Style analysis: attribution above chance and which artists CLIP can recognize
+    (results/demo2/style_above_chance.csv, style_clip_coverage.md; scripts/demo2_report.py), and the
+    fix to style scoring.
+  - Example-image figures for the demos (scripts/demo2_examples.py).
+  - Presentations: problem, related work and design.
+
+Lindsey Wang
+  - Project setup: pinned environment, data download with checksums and the dev/test split
+    (scripts/prepare_data.py, src/guardrail_depth/data.py), re-implementation of the baselines,
+    attacks, probes and metrics (src/guardrail_depth/), tests, and the Markov jobs (slurm/).
+  - Demo 3: the detect-then-defend gate (src/guardrail_depth/gate.py; concept screen, segment
+    memorization scan with the verified template ladder, CLIP output check), its calibration on the
+    dev split (scripts/calibrate_gate.py), the G-pre and G-rw ablations, the near-miss set, the
+    Playground v2.5 and PixArt-alpha runs, the on-prompt judge with hand-label validation, the
+    safe-utility F1 and responsible-AI metrics (scripts/demo3_report.py), and the Demo 3 results.
+  - Final report (report/) with its generated tables and figures (report/make_assets.py), the
+    quick reproduction (scripts/quick_repro.py) and the README.
+  - Presentations: evidence and results.
+
+Both
+  - Project proposal, problem framing and the choice of threats, baselines and metrics; responses
+    to demo feedback.

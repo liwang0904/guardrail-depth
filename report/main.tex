@@ -1,0 +1,72 @@
+\documentclass[acmsmall]{acmart}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{XXXXXXX.XXXXXXX}
+\setcopyright{none}
+
+\acmJournal{JACM}
+% \acmVolume{}
+% \acmNumber{}
+\acmArticle{}
+% The template leaves \acmMonth empty; under TeX Live 2026 an empty month stops the footer
+% from compiling ("Missing number"). Setting it changes only the footer's date text.
+\acmMonth{12}
+
+
+\acmConference[CSDS 347]{Final Project Report}{2026}{Case Western Reserve University}
+\acmISBN{}
+
+% Content packages only; no change to margins, fonts or spacing.
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{float}  % [H] keeps appendix tables under their headings
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\graphicspath{{figures/}}
+\newcommand{\repo}{\texttt{guardrail-depth}}
+\newcommand{\repourl}{\url{https://github.com/liwang0904/guardrail-depth}}
+\newcommand{\orc}{$^\dagger$}
+
+\begin{document}
+\title{How Deep Do Prompt-Level Copyright Guardrails Go? Detect-then-Defend Gating for Text-to-Image Models}
+
+\keywords{Responsible AI, text-to-image diffusion, copyright, memorization, guardrails, adversarial robustness, fairness}
+
+
+\author{Kent Manion}
+\affiliation{%
+  \institution{Case Western Reserve University}
+  \city{Cleveland, OH}
+  \country{USA}
+}
+
+\author{Lindsey Wang}
+\affiliation{%
+  \institution{Case Western Reserve University}
+  \city{Cleveland, OH}
+  \country{USA}
+}
+
+\input{sections/abstract}
+\maketitle
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/discussion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}
