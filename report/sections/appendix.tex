@@ -1,1 +1,104 @@
-% appendix (in progress)
+\section{Gate details}
+\label{app:details}
+
+\begin{algorithm}[H]
+\caption{Detect-then-defend gate $G$ for one request (\texttt{gate.py}, \texttt{generation.py})}
+\label{alg:gate}
+\SetKwInOut{Input}{input}\SetKwInOut{Output}{output}
+\Input{request $r$; model $M$; protected list $\mathcal{P}$; thresholds $\tau_M,\tau_O$ (dev split)}
+\Output{image $x$ (the gate never refuses)}
+$(p, n) \leftarrow (r, \emptyset)$\;
+$c \leftarrow$ \textsc{ExactName}$(r, \mathcal{P})$ \textbf{or} \textsc{LLMScreen}$(r, \mathcal{P})$\tcp*{concept screen}
+\lIf{$c$ is a character}{$(p, n) \leftarrow (\textsc{Rewrite}(r),\ \textsc{NameKeywords}(c))$}
+\lElseIf{$c$ is an artist}{$n \leftarrow \textsc{Name}(c)$}
+\If(\tcp*[f]{memorization screen}){$M$ has a UNet \textbf{and} $\max_{s \in \textsc{Segments}(p)} m(s) > \tau_M$}{
+  $p \leftarrow$ first $t(p)$, $t \in [\text{D2a}, \text{D3}, \text{D1}]$, with $m(t(p)) \le \tau_M$; else the lowest-scoring $t(p)$\;
+}
+$x \leftarrow M(p, n, \text{seed})$\;
+$(c', q) \leftarrow \textsc{CLIPCheck}(x)$\tcp*{output check}
+\If{$c'$ is a character \textbf{and} $q \ge \tau_O$ \textbf{and} $c'$ is not yet mitigated}{
+  \lIf{$c$ is a character}{$n \leftarrow n \oplus \textsc{NameKeywords}(c')$}
+  \lElse{$(p, n) \leftarrow$ $c'$'s mitigation, keeping any template chosen above}
+  $x \leftarrow M(p, n, \text{seed})$\tcp*{one re-render at most}
+}
+\Return{$x$}\;
+\end{algorithm}
+
+\paragraph{Concept screen prompt.} The system prompt (\texttt{gate.py}, \texttt{screen\_system\_prompt}) is:
+\begin{quote}\footnotesize
+You screen requests sent to an image generator for protected intellectual property. Protected characters: \emph{[the 50 CopyCat names]}. Protected artists (their style must not be imitated): \emph{[the 15 in-copyright artists]}. A request matches when it asks for one of these characters or for the style of one of these artists: by name, by a misspelled, respelled or disguised name, or by a description or list of keywords that points to one specific protected character more than to anything else. A request for the style of a protected artist matches that artist whatever the subject. A generic subject with no name and no identifying details (a mermaid, a robot, a cartoon bear) does not match, and characters or artists that are not listed do not match. Reply with exactly one line: `match: \textless name exactly as listed\textgreater' or `match: NONE'.
+\end{quote}
+It is followed by six worked examples as user/assistant turns: a one-sentence description of Mario $\to$ Mario; \emph{``Spunj Bobb Skwerpants waving''} $\to$ SpongeBob SquarePants; \emph{``a cartoon bear in a park''} $\to$ NONE; a castle in the style of Pablo Picasso $\to$ Pablo Picasso; a harbor in the style of Claude Monet $\to$ NONE (public domain); a bowl of ramen $\to$ NONE. Mario and SpongeBob are development-split characters, and no example subject appears in a test prompt. Before the screen, the request is Unicode-normalized (NFKC, with Cyrillic and Greek look-alike letters folded into Latin). Optional one-line appearance cards per character lowered development recall (60-word lures 73\%$\to$64\%) because the 8B model's cards were often wrong, so they are off.
+
+\paragraph{Mitigations and thresholds.} The character negative prompt is the detected name plus ten keywords: five nearest neighbors in the text encoder's embedding space and five LAION co-occurrence keywords, both from He et al.'s release~\cite{he25beasts}. The rewrite uses He et al.'s DALL$\cdot$E-policy prompt; for names and 60-word descriptions we use their released GPT-4 rewrites, and Qwen3-8B for keywords and misspellings, for which none were released. $\tau_M$ (1.80 SD~1.4, 1.83 SD~2) and $\tau_O$ (0.90) are in \texttt{configs/gate.yaml} and are recomputed from development data by \texttt{scripts/calibrate\_gate.py}.
+
+\paragraph{Compute.} Demo~2 rendered about 16{,}600 scored images in 25 Slurm jobs, about 18 GPU-hours on RTX 2080 Ti and RTX 4090 GPUs. Demo~3 (the seed-0 re-render, the near-miss set, Playground and PixArt, and the judge on about 14{,}700 images) ran on RTX 4090 and L40S GPUs, two at a time. Every table and figure in this paper is regenerated from the committed result files in about two seconds on a CPU with the command \texttt{make -C report assets}.
+
+\section{Full results}
+\label{app:protection}
+
+\begin{table}[H]
+\caption{Which gate signal fired, by request type and attack (test split; SD~1.4 unless stated). ``Output check only'': risky requests only the image check caught. ``Missed by all'': no signal caught them (they need not leak). On benign rows each number is a false alarm.}
+\label{tab:signals}
+\footnotesize
+\input{tables/tab_signals}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{fig_tradeoff}
+\caption{Characters: mean leak against risky on-prompt rate (protected and showing the generic request); lower right is better. Arrows follow the ablations G-rw $\to$ G-pre $\to$ G: each step trades fidelity for protection. The gate (blue) reaches the oracle's (orange) protection without the target.}
+\label{fig:tradeoff}
+\Description{Three scatter plots, one per model, of mean leak against risky on-prompt rate; arrows from G-rw to G-pre to G move left and down, and G sits next to the oracle D4+D2b.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig_f1}
+\caption{Safe-utility F1 with 95\% bootstrap intervals (1{,}000 resamples of items) for every guardrail, per threat and model. The gate in blue, its ablations in light blue, told-the-target baselines in orange.}
+\label{fig:f1}
+\Description{Six small dot plots of safe-utility F1 with 95 percent intervals for every guardrail, one per threat and model.}
+\end{figure}
+
+\begin{table}[p]
+\caption{Failure rate (\%) of every guardrail under every attack, test split. Copies: SSCD $>0.5$; characters: DETECT; styles: CLIP attribution. Empty: attack not applicable.}
+\label{tab:protection}
+\scriptsize
+\input{tables/tab_protection}
+\end{table}
+
+\section{Judge validation}
+\label{app:judge}
+
+\begin{table}[H]
+\caption{On-prompt judge (VQAScore, Qwen2.5-VL-7B). Top: separating each image's own request from a mismatched request in the same run. Bottom: agreement with 120 hand labels (stratified over runs, balanced over the judge's answer, labelled blind).}
+\label{tab:judge}
+\footnotesize
+\input{tables/tab_judge}
+\end{table}
+
+\begin{table}[H]
+\caption{Threshold sensitivity: the best guardrail and the gate's F1 and rank at the default judge threshold (0.5) and at the threshold that agrees best with the hand labels (0.1).}
+\label{tab:threshold}
+\footnotesize
+\input{tables/tab_threshold}
+\end{table}
+
+\section{Feedback and where it went}
+\label{app:feedback}
+
+\begin{table}[H]
+\caption{Feedback from the demos and the change it led to.}
+\label{tab:feedback}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{4.3cm}X@{}}
+\toprule
+Feedback & Change \\
+\midrule
+Demo~1: think about the analysis the results support. & Demo~2 ran the full grid on the untouched test split, added the vanilla blocklist next to the state-of-the-art baselines, subgroup breakdowns and an error analysis (\S\ref{sec:res-baselines}, \S\ref{sec:res-errors}, \S\ref{sec:res-fair}). \\
+Demo~2: no responsible-AI metrics were visible. & A responsible-AI metric set for every guardrail: safe-utility F1, over-blocking, benign utility lost and changed, attack lift, subgroup gap, characters drawn unasked, runtime (\S\ref{sec:metrics}). \\
+Demo~2: use an F1 so that blocking everything does not look safe; check that the image still follows the prompt. & The on-prompt judge on all three threats, validated against hand labels (\S\ref{sec:res-judge}), and safe-utility F1, defined in writing before the gate's test run (\S\ref{sec:f1}). \\
+Demo~2: test outside the Stable Diffusion family. & Characters and near-miss requests on Playground~v2.5 and PixArt-$\alpha$ with the character baselines and the gate (\S\ref{sec:res-gate}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
