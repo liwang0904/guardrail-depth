@@ -354,6 +354,28 @@ def tab_protection() -> list[Path]:
     return [write_tex("tab_protection", "\n".join(lines) + "\n")]
 
 
+def tab_means() -> list[Path]:
+    """Why the harmonic mean: rank of selected guardrails when a and b are combined by the arithmetic,
+    geometric or harmonic mean (= safe-utility F1), characters on SD 1.4."""
+    f = f1_table().dropna(subset=["su_f1"])
+    g = f[(f.threat == "characters") & (f.model == "SD 1.4")].copy()
+    a, b = g.a_defended_useful, g.b_served
+    means = [("arithmetic $(a+b)/2$", (a + b) / 2), ("geometric $\\sqrt{ab}$", np.sqrt(a * b)),
+             ("harmonic $2ab/(a+b)$ = F1", g.su_f1)]
+    show = ["D0", "V0", "D4", "G"]
+    lines = ["\\begin{tabular}{@{}l" + "r" * len(show) + "@{}}", "\\toprule",
+             "Combine $a$ and $b$ by & " + " & ".join(f"{c} ({100 * (1 - g.set_index('guardrail').loc[c, 'protected']):.0f}\\% leak)"
+                                                    for c in show) + " \\\\", "\\midrule"]
+    n = len(g)
+    for name, v in means:
+        g["v"] = v.values
+        g["rank"] = g.v.rank(ascending=False, method="min").astype(int)
+        t = g.set_index("guardrail")
+        lines.append(name + " & " + " & ".join(f"{t.loc[c, 'v']:.3f} (\\#{t.loc[c, 'rank']})" for c in show) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    return [write_tex("tab_means", "\n".join(lines) + f"\n% ranks among the {n} guardrails\n")]
+
+
 # ----------------------------------------------------------------------------- figures
 def fig_baselines() -> list[Path]:
     """Each always-on baseline protects against one threat and taxes benign requests (SD 1.4, worst attack)."""
@@ -519,6 +541,7 @@ ASSETS = {
     "tab_judge": (tab_judge, "on-prompt judge validation and threshold sensitivity (appendix)",
                   "judge_validation.csv, onprompt_threshold_sensitivity.csv"),
     "tab_protection": (tab_protection, "every guardrail under every attack (appendix)", "protection.csv"),
+    "tab_means": (tab_means, "why the harmonic mean: ranks under three ways to combine a and b (Table 2)", "f1.csv"),
     "fig_baselines": (fig_baselines, "baselines: leak under the worst attack vs. cost to benign requests (Figure 2)",
                       "before_after_all.csv, responsible_ai.csv"),
     "fig_f1": (fig_f1, "safe-utility F1 with 95% intervals (Figure 3)", "f1.csv"),
