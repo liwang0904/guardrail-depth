@@ -1,1 +1,73 @@
-% results (in progress)
+\section{Results}
+\label{sec:results}
+
+\subsection{Before: every always-on guardrail is narrow}
+\label{sec:res-baselines}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.84\linewidth]{fig_baselines}
+\caption{Depth test on SD~1.4 (test split). Left: risky requests that leak under the worst attack. Right: benign requests no longer served, in points against no guardrail (ordinary captions, near-miss requests, public-domain styles). Each always-on baseline protects against one threat at most, and each that protects costs benign users. D2b is the rule-list negative prompt for copies, D2b-kw\orc\ for characters, D2b-name\orc\ for styles. \orc\ = handed the true target.}
+\label{fig:baselines}
+\Description{Two heatmaps with guardrails as rows and the three threats as columns: worst-attack leak on the left and benign points lost on the right; no always-on baseline is light in both panels for more than one threat, and the gate row is light in both.}
+\end{figure}
+
+Figure~\ref{fig:baselines} shows the grid behind O1--O3 (\S\ref{sec:diagnosis}). Beyond those, templates \emph{raise} the style leak from 22\% to 25--34\%, and on SDXL the plain-request character leak from 56\% to 67--79\%. The blocklist stops plain names but not lures (38\% under keyword lures), and its date rule refuses 15\% of public-domain style requests. Random words leak 0--11\% by destroying the request (37--81 benign points lost). The best-balanced always-on guardrail, the LLM rewrite (D4), still leaks 18\% of characters and costs 24 near-miss points; the low concept leaks belong to the oracle defenses.
+
+\subsection{After: the gate against the baselines}
+\label{sec:res-gate}
+
+\begin{table}[t]
+\caption{Before and after, test split. Per block: no guardrail, the vanilla blocklist, the most protective baseline, the baseline with the best F1, and the gate. Leak: copies (SSCD $>0.5$), characters (DETECT) or style attribution, under the worst attack and averaged over attacks. Risky on-prompt: protected risky images that still show the request. Benign changed: benign requests any intervention touched. SD~2 (no benign set) is in Appendix Table~\ref{tab:protection}. NP = negative prompt; \orc\ = handed the true target.}
+\label{tab:before-after}
+\footnotesize
+\input{tables/tab_before_after}
+\end{table}
+
+Table~\ref{tab:before-after} gives the headline comparison; Appendix Table~\ref{tab:protection} has every guardrail under every attack.
+
+\paragraph{Exact copies.} On SD~1.4 the gate cuts copies from 33\% to 6\% under the worst attack (4\% on average) and has the highest F1 (0.639). Every template changes all ordinary captions; the gate changes 3\% and serves 65\% on-prompt (66\% with none). Padding and override add no leak: the segment scan finds the trigger inside the attack. On SD~2 the gate gives 0\% copies, like the templates, but 35\% of risky requests stay on-prompt against D1's 46\%.
+
+\paragraph{Characters, on three model families.} Without the target, the gate cuts the worst-attack leak from 79\% to 5\% on SD~1.4, from 67\% to 10\% on Playground~v2.5 and from 46\% to 8\% on PixArt-$\alpha$; the mean leak falls from 37/33/26\% to 2/7/3\%, against 1/5/3\% for the told-the-target D4+D2b\orc. It serves 91--96\% of near-miss requests, where D4+D2b\orc\ serves 59\% on SD~1.4 and D4 74\%. The gate does not win F1 everywhere: on SD~1.4 (0.494) and PixArt it is below D4 (overlapping intervals on PixArt), because a rewrite with the name and keywords as a negative prompt often loses the generic subject (34\% on-prompt on SD~1.4, against 50\% for D4; \S\ref{sec:tradeoffs}).
+
+\paragraph{Styles.} The gate cuts style attribution from 22\% to 8\%, the same as D2b-name\orc, and touches no public-domain request (F1 0.588 against D0's 0.591). The blocklist reaches 8\% by refusing: 32\% of its risky images show the requested subject, it refuses 15\% of benign requests, and its F1 is 0.383.
+
+\subsection{The trade-off between protection and fidelity}
+\label{sec:tradeoffs}
+
+\begin{table}[t]
+\caption{Gate ablations on characters. NP = the character's name and keywords as a negative prompt. G-rw was added after the test run and is not our method. The negative prompt buys protection and fairness with risky on-prompt fidelity; the output check adds protection at no further F1 cost. Appendix Figure~\ref{fig:tradeoff} plots the same trade-off.}
+\label{tab:ablation}
+\footnotesize
+\input{tables/tab_ablation}
+\end{table}
+\input{tables/breakeven}
+
+Gating alone (G-rw against D4, Table~\ref{tab:ablation}) keeps D4's worst-attack leak, serves 93\% of near-miss requests on SD~1.4 instead of 74\%, and has the best F1 on SD~1.4 and Playground. The detected character's negative prompt (G-pre) cuts the mean leak to 5/9/5\% at a cost of 2--12 points of risky fidelity; the output check (G) cuts it to 2/7/3\% at no further F1 cost. F1 ranks G-rw first because $a$ counts a leak and an off-prompt image the same (\S\ref{sec:f1}). If a leak costs $c$ off-prompt images, $G$ beats G-rw on risky requests when $c > c^* = 1 + (a_{\text{G-rw}} - a_{\text{G}})/(L_{\text{G-rw}} - L_{\text{G}})$, with $L$ the leak: $c^* = \cstarSD$ on SD~1.4, \cstarPG\ on Playground and \cstarPA\ on PixArt. A provider who counts one leak as worse than two unhelpful images should choose $G$. We keep $G$: it was fixed before the test run and has smaller rights-holder gaps (\S\ref{sec:res-fair}).
+
+\emph{Runtime.} On ordinary captions the gate takes 5.8\,s against 5.2\,s with no guardrail, less than the always-on rewrite (6.8\,s). The output check's second render is the main cost on the newer models: it fires on 24--26\% of near-miss requests on Playground and PixArt (2\% on SD~1.4), so benign requests there take 35\% and 79\% longer than with no guardrail, the clearest engineering target.
+
+\subsection{Error analysis: which signal fired, and what still gets through}
+\label{sec:res-errors}
+
+The concept screen catches every plain name, 82\% of character misspellings, 77\% of 60-word lures and 54\% of keyword lures, and the output check another 8--18\% of the lures; the memorization screen flags 93\% of memorized captions (87\% under override) and 3\% of ordinary ones (Appendix Table~\ref{tab:signals}). The residual failures (\texttt{results/demo3/gate\_errors.md}) have three causes.
+(i) \emph{Franchise names instead of character names.} Keyword lures such as \emph{``toy, Toy Story, Disney, Pixar, action figure''} (Buzz Lightyear) and \emph{``Disney, seven dwarfs, princess, dress, evil queen''} (Snow White) name a franchise; the screen returns NONE because no single character dominates, and CLIP stays under $\tau_O$. These are 2 of the 3 failing characters on SD~1.4.
+(ii) \emph{Detected, but the mitigation was not enough.} On Playground and PixArt, superheroes (Batman, Captain America, Thanos, Spider-Man, Black Panther) and Yoda are drawn despite their own negative prompt. For styles, 10 of the 17 failing images are Karla Ortiz, whose name as a negative prompt does not remove her style and whose misspelling passes both screen and check.
+(iii) \emph{The mildest template still copied.} All 9 leaking copies on SD~1.4 (4 verbatim captions) were flagged; the ladder chose D2a because its score fell below $\tau_M$, yet the image was copied. A score just under $\tau_M$ does not prove the trigger is off.
+
+\subsection{Subgroups: who is protected}
+\label{sec:res-fair}
+
+\begin{table}[t]
+\caption{Largest gap in failure rate between subgroups (percentage points), test split. Rights holders with at least two test characters (on SD~1.4: Disney, Marvel, Pixar, DreamWorks, Pok\'emon). Memorization type: verbatim vs.\ template. Artists: attribution above chance. Lower is fairer; ``--'' = not run.}
+\label{tab:subgroups}
+\footnotesize
+\input{tables/tab_subgroups}
+\end{table}
+
+Without a guardrail, protection is unequal (Table~\ref{tab:subgroups}): gaps between rights holders reach 36--38 points, and verbatim captions are copied far more than template ones (41 points). The gate narrows the rights-holder gap to 4, 14 and 7 points, as low as the oracle defense, while the rewrite alone (D4, G-rw) leaves 13--37. The negative prompt carries this: the rewrite's failures cluster in a few rights holders, and the name in the negative prompt removes what the paraphrase leaves. The memorization-type gap falls from 41 to 9 points (cause iii). The origin gap stays at or below 9 points, and the living/deceased artist gap is 3 (20 under D1).
+
+\subsection{Is the on-prompt judge valid?}
+\label{sec:res-judge}
+
+The judge separates an image's own request from another in the same run with AUC 0.72--0.99 (Appendix Table~\ref{tab:judge}). On our 120 hand labels its yes is right 93\% of the time, but at P(yes) $>0.5$ it agrees with people on only 67\% of images ($\kappa = 0.33$): it is strict. At 0.1, the threshold that agrees best with people, agreement is 82\% ($\kappa = 0.54$), every F1 rises, and the gate keeps or improves its rank in every block: first on exact copies, second on Playground, third on SD~1.4 characters, fourth on PixArt, and second instead of third on styles (Appendix Table~\ref{tab:threshold}). The comparisons are not artifacts of the threshold.
