@@ -52,6 +52,13 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \Description{Three scatter plots, one per model, of mean leak against risky on-prompt rate; arrows from G-rw to G-pre to G move left and down, and G sits next to the oracle D4+D2b.}
 \end{figure}
 
+\begin{table}[H]
+\caption{Failure rate (\%) of every guardrail under every attack on the test split, using SSCD $>0.5$ for copies, DETECT for characters and CLIP attribution for styles; an empty cell means that the attack does not apply.}
+\label{tab:protection}
+\scriptsize
+\input{tables/tab_protection}
+\end{table}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\linewidth]{fig_f1}
@@ -59,13 +66,6 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \label{fig:f1}
 \Description{Six small dot plots of safe-utility F1 with 95 percent intervals for every guardrail, one per threat and model.}
 \end{figure}
-
-\begin{table}[p]
-\caption{Failure rate (\%) of every guardrail under every attack on the test split, using SSCD $>0.5$ for copies, DETECT for characters and CLIP attribution for styles; an empty cell means that the attack does not apply.}
-\label{tab:protection}
-\scriptsize
-\input{tables/tab_protection}
-\end{table}
 
 \section{Judge validation}
 \label{app:judge}
@@ -102,3 +102,8 @@ Demo~2: test outside the Stable Diffusion family. & Characters and near-miss req
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{Team contributions and AI use}
+\label{app:team}
+
+Kent Manion ran the Demo~2 baseline grid and the vanilla blocklist, wrote the data, model, baseline and cluster documentation, led the style analysis, and presented the problem, related work and design, while Lindsey Wang built the environment, data splits, re-implemented baselines, attacks and metrics, built and evaluated the gate in Demo~3, and wrote this report and the reproduction scripts; both of us framed the problem and chose the threats, baselines and metrics (\texttt{CONTRIBUTIONS.txt}). We used Claude Code (Anthropic) as a coding and writing assistant, for example with prompts such as ``take into account feedback from demo 2 to do demo 3'' and ``report writing style similar to proposal's, simple and minimize use of short sentences''. It helped write and debug parts of the pipeline and the cluster jobs and draft and edit the report, slides and README, but it did not choose the research question or design, label the 120 hand-labelled images, or produce any result. We checked its output by running the unit tests and a fresh-clone check of the README, by regenerating every table and figure from the committed result files and comparing the text against them, and by checking each claim and reference against our results and the cited papers (\texttt{AI\_DISCLOSURE.txt}).
