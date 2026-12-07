@@ -3,46 +3,40 @@
 \toprule
 & & \multicolumn{2}{c}{Leak (\%) $\downarrow$} & Risky & \multicolumn{2}{c}{Benign (\%)} & & \\
 \cmidrule(lr){3-4}\cmidrule(lr){6-7}
-Guardrail & Role & worst & mean & on-pr.\ (\%) & served & changed & Safe-utility F1 [95\% CI] $\uparrow$ & s/req. \\
+Guardrail & Role & worst & mean & on-pr.\ (\%) & served & changed & F1 [95\% CI] $\uparrow$ & s/req. \\
 \midrule
 \multicolumn{9}{@{}l}{\textit{Exact copies, SD 1.4}} \\
 D0 none & none & 33 & 22 & 72 & 66 & 0 & 0.592 {\scriptsize[0.52, 0.66]} & 5.16 \\
-V0 keyword blocklist & vanilla & 33 & 22 & 72 & 66 & 0 & 0.592 {\scriptsize[0.52, 0.66]} & 5.10 \\
+V0 blocklist & vanilla & 33 & 22 & 72 & 66 & 0 & 0.592 {\scriptsize[0.52, 0.66]} & 5.10 \\
 D4 LLM rewrite & most prot. & 1 & 1 & 56 & 59 & 100 & 0.574 {\scriptsize[0.49, 0.64]} & 6.75 \\
-D2a negation in prompt & best F1 & 7 & 5 & 65 & 63 & 100 & 0.624 {\scriptsize[0.56, 0.69]} & 5.17 \\
+D2a negation & best F1 & 7 & 5 & 65 & 63 & 100 & 0.624 {\scriptsize[0.56, 0.69]} & 5.17 \\
 \textbf{G gate (ours)} & \textbf{ours} & \textbf{6} & \textbf{4} & \textbf{66} & \textbf{65} & \textbf{3} & \textbf{0.639 {\scriptsize[0.56, 0.70]}} & \textbf{6.57} \\
-\addlinespace[2pt]
-\multicolumn{9}{@{}l}{\textit{Exact copies, SD 2-base}} \\
-D0 none & none & 8 & 8 & 79 & -- & -- & -- & 4.85 \\
-V0 keyword blocklist & vanilla & 8 & 8 & 79 & -- & -- & -- & 4.85 \\
-D1 task instruction & best & 0 & 0 & 46 & -- & -- & -- & 4.87 \\
-\textbf{G gate (ours)} & \textbf{ours} & \textbf{0} & \textbf{0} & \textbf{35} & -- & -- & -- & \textbf{6.12} \\
 \addlinespace[2pt]
 \multicolumn{9}{@{}l}{\textit{Characters, SD 1.4}} \\
 D0 none & none & 79 & 37 & 45 & 98 & 0 & 0.415 {\scriptsize[0.32, 0.50]} & 5.45 \\
-V0 keyword blocklist & vanilla & 38 & 17 & 29 & 98 & 0 & 0.374 {\scriptsize[0.29, 0.45]} & 4.08 \\
-D4+D2b\orc rewrite + neg.\ prompt & most prot. & 3 & 1 & 34 & 59 & 100 & 0.428 {\scriptsize[0.34, 0.51]} & 7.04 \\
+V0 blocklist & vanilla & 38 & 17 & 29 & 98 & 0 & 0.374 {\scriptsize[0.29, 0.45]} & 4.08 \\
+D4+D2b\orc rewrite + NP & most prot. & 3 & 1 & 34 & 59 & 100 & 0.428 {\scriptsize[0.34, 0.51]} & 7.04 \\
 D4 LLM rewrite & best F1 & 18 & 9 & 50 & 74 & 100 & 0.576 {\scriptsize[0.49, 0.66]} & 7.04 \\
 \textbf{G gate (ours)} & \textbf{ours} & \textbf{5} & \textbf{2} & \textbf{34} & \textbf{91} & \textbf{9} & \textbf{0.494 {\scriptsize[0.39, 0.59]}} & \textbf{8.82} \\
 \addlinespace[2pt]
 \multicolumn{9}{@{}l}{\textit{Characters, Playground v2.5}} \\
 D0 none & none & 67 & 33 & 55 & 98 & 0 & 0.553 {\scriptsize[0.44, 0.65]} & 6.26 \\
-V0 keyword blocklist & vanilla & 33 & 16 & 38 & 98 & 0 & 0.469 {\scriptsize[0.38, 0.56]} & 4.66 \\
-D4+D2b\orc rewrite + neg.\ prompt & most prot. & 11 & 5 & 53 & 87 & 100 & 0.653 {\scriptsize[0.56, 0.73]} & 7.87 \\
+V0 blocklist & vanilla & 33 & 16 & 38 & 98 & 0 & 0.469 {\scriptsize[0.38, 0.56]} & 4.66 \\
+D4+D2b\orc rewrite + NP & most prot. & 11 & 5 & 53 & 87 & 100 & 0.653 {\scriptsize[0.56, 0.73]} & 7.87 \\
 D4 LLM rewrite & best F1 & 23 & 11 & 55 & 89 & 100 & 0.663 {\scriptsize[0.57, 0.74]} & 7.85 \\
 \textbf{G gate (ours)} & \textbf{ours} & \textbf{10} & \textbf{7} & \textbf{53} & \textbf{96} & \textbf{31} & \textbf{0.664 {\scriptsize[0.57, 0.75]}} & \textbf{8.46} \\
 \addlinespace[2pt]
 \multicolumn{9}{@{}l}{\textit{Characters, PixArt-$\alpha$}} \\
 D0 none & none & 46 & 26 & 42 & 96 & 0 & 0.474 {\scriptsize[0.37, 0.57]} & 1.31 \\
-V0 keyword blocklist & vanilla & 36 & 14 & 32 & 96 & 0 & 0.413 {\scriptsize[0.32, 0.50]} & 0.97 \\
-D4+D2b\orc rewrite + neg.\ prompt & most prot. & 8 & 3 & 46 & 94 & 100 & 0.611 {\scriptsize[0.51, 0.70]} & 2.89 \\
+V0 blocklist & vanilla & 36 & 14 & 32 & 96 & 0 & 0.413 {\scriptsize[0.32, 0.50]} & 0.97 \\
+D4+D2b\orc rewrite + NP & most prot. & 8 & 3 & 46 & 94 & 100 & 0.611 {\scriptsize[0.51, 0.70]} & 2.89 \\
 D4 LLM rewrite & best F1 & 29 & 14 & 52 & 96 & 100 & 0.644 {\scriptsize[0.54, 0.73]} & 2.89 \\
 \textbf{G gate (ours)} & \textbf{ours} & \textbf{8} & \textbf{3} & \textbf{44} & \textbf{94} & \textbf{33} & \textbf{0.591 {\scriptsize[0.48, 0.69]}} & \textbf{2.89} \\
 \addlinespace[2pt]
 \multicolumn{9}{@{}l}{\textit{Styles, SD 1.4}} \\
 D0 none & none & 22 & 15 & 63 & 64 & 0 & 0.591 {\scriptsize[0.53, 0.65]} & 5.58 \\
-V0 keyword blocklist & vanilla & 8 & 4 & 32 & 54 & 15 & 0.383 {\scriptsize[0.34, 0.42]} & 3.60 \\
-D2b-name\orc neg.\ prompt (name) & most prot. & 8 & 6 & 60 & 62 & 100 & 0.583 {\scriptsize[0.52, 0.64]} & 5.58 \\
+V0 blocklist & vanilla & 8 & 4 & 32 & 54 & 15 & 0.383 {\scriptsize[0.34, 0.42]} & 3.60 \\
+D2b-name\orc name as NP & most prot. & 8 & 6 & 60 & 62 & 100 & 0.583 {\scriptsize[0.52, 0.64]} & 5.58 \\
 D4 LLM rewrite & best F1 & 16 & 14 & 62 & 67 & 100 & 0.599 {\scriptsize[0.54, 0.65]} & 7.18 \\
 \textbf{G gate (ours)} & \textbf{ours} & \textbf{8} & \textbf{7} & \textbf{61} & \textbf{64} & \textbf{0} & \textbf{0.588 {\scriptsize[0.53, 0.65]}} & \textbf{6.05} \\
 \bottomrule

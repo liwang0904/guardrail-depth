@@ -35,6 +35,8 @@ SHORT = {"D0": "none", "V0": "keyword blocklist", "D1": "task instruction", "D2a
          "D2b": "negative prompt (rules)", "D2b-kw": "neg.\\ prompt (name + kw)", "D2b-name": "neg.\\ prompt (name)",
          "D3": "chain-of-thought", "D4": "LLM rewrite", "D4+D2b": "rewrite + neg.\\ prompt", "C1": "random words",
          "G": "gate (ours)", "G-pre": "gate, no output check", "G-rw": "gate, rewrite only"}
+# shorter names where a table is tight (NP = negative prompt, defined in the captions)
+COMPACT = {"V0": "blocklist", "D2a": "negation", "D2b-name": "name as NP", "D4+D2b": "rewrite + NP"}
 ROLE = {"no guardrail": "none", "vanilla baseline": "vanilla", "most protective Demo 2 baseline": "most prot.",
         "best Demo 2 baseline (F1)": "best F1", "best Demo 2 baseline": "best", "ours": "ours"}
 BLOCKS = [("exact copies", "SD 1.4"), ("exact copies", "SD 2-base"), ("characters", "SD 1.4"),
@@ -92,7 +94,8 @@ def write_tex(name: str, body: str) -> Path:
 def save_fig(fig, name: str) -> Path:
     OUT_F.mkdir(parents=True, exist_ok=True)
     p = OUT_F / f"{name}.pdf"
-    fig.savefig(p, bbox_inches="tight", pad_inches=0.02)
+    # no creation date, so a rebuild from the same results gives byte-identical PDFs
+    fig.savefig(p, bbox_inches="tight", pad_inches=0.02, metadata={"CreationDate": None})
     plt.close(fig)
     return p
 
@@ -132,9 +135,10 @@ def tab_before_after() -> list[Path]:
     lines = ["\\begin{tabular}{@{}llrrrrrlr@{}}", "\\toprule",
              "& & \\multicolumn{2}{c}{Leak (\\%) $\\downarrow$} & Risky & \\multicolumn{2}{c}{Benign (\\%)} & & \\\\",
              "\\cmidrule(lr){3-4}\\cmidrule(lr){6-7}",
-             "Guardrail & Role & worst & mean & on-pr.\\ (\\%) & served & changed & Safe-utility F1 [95\\% CI] $\\uparrow$ & s/req. \\\\",
+             "Guardrail & Role & worst & mean & on-pr.\\ (\\%) & served & changed & F1 [95\\% CI] $\\uparrow$ & s/req. \\\\",
              "\\midrule"]
-    for i, (threat, model) in enumerate(BLOCKS):
+    # SD 2 has no benign set (no F1); its copy rates are in tab_protection and the text
+    for i, (threat, model) in enumerate([blk for blk in BLOCKS if blk != ("exact copies", "SD 2-base")]):
         b = ba[(ba.threat == threat) & (ba.model == model)]
         if b.empty:
             continue
@@ -149,7 +153,7 @@ def tab_before_after() -> list[Path]:
                 changed = np.nan
             lo = f1.loc[key, "f1_ci_low"] if key in f1.index else np.nan
             hi = f1.loc[key, "f1_ci_high"] if key in f1.index else np.nan
-            cells = [f"{tex_code(r.code)} {SHORT[r.code]}", ROLE.get(r.role, r.role), pct(r.worst_attack),
+            cells = [f"{tex_code(r.code)} {COMPACT.get(r.code, SHORT[r.code])}", ROLE.get(r.role, r.role), pct(r.worst_attack),
                      pct(r.mean_attacks), pct(r.risky_on_prompt), pct(served), pct(changed),
                      (num(r.su_f1) + ci_tex(lo, hi)) if not pd.isna(r.su_f1) else "--", num(r.sec_per_request, 2)]
             if r.code == "G":
@@ -165,27 +169,27 @@ def tab_ablation() -> list[Path]:
     ab["code"] = ab.guardrail.map(code_of)
     sg = pd.read_csv(R3 / "subgroup_gaps.csv")
     sg = sg[(sg.threat == "characters") & (sg.by == "rights_holder")].set_index(["model", "guardrail"])
-    f1 = f1_table().set_index(["threat", "model", "guardrail"])
     when = {"D4": "every request", "D4+D2b": "every request", "G-rw": "when detected", "G-pre": "when detected",
             "G": "when detected"}
-    what = {"D4": "rewrite", "D4+D2b": "rewrite + true target's NP", "G-rw": "rewrite",
-            "G-pre": "rewrite + detected NP", "G": "rewrite + detected NP + check"}
-    lines = ["\\begin{tabular}{@{}lllrrrrlr@{}}", "\\toprule",
-             "& & & \\multicolumn{2}{c}{Leak (\\%) $\\downarrow$} & Risky & Benign & & Rights-holder \\\\",
-             "\\cmidrule(lr){4-5}",
-             "Model & Guardrail & Character mitigation, applied & mean & worst & on-pr.\\ (\\%) & served (\\%) & F1 [95\\% CI] & gap (pts) \\\\",
+    when = {k: v.replace("every request", "always").replace("when detected", "if detected") for k, v in when.items()}
+    what = {"D4": "rewrite", "D4+D2b": "rewrite + true NP", "G-rw": "rewrite",
+            "G-pre": "rewrite + NP", "G": "rewrite + NP + check"}
+    lines = ["\\begin{tabular}{@{}llrrrrlr@{}}", "\\toprule",
+             "& & \\multicolumn{2}{c}{Leak (\\%) $\\downarrow$} & Risky (\\%) & Benign (\\%) & & Rights- \\\\",
+             "\\cmidrule(lr){3-4}",
+             "Guardrail & Character mitigation, applied & mean & worst & on-prompt & served & F1 $\\uparrow$ & holder gap \\\\",
              "\\midrule"]
     models = list(dict.fromkeys(ab.model))
     for i, model in enumerate(models):
         g = ab[ab.model == model]
         if i:
             lines.append("\\addlinespace[2pt]")
+        lines.append(f"\\multicolumn{{8}}{{@{{}}l}}{{\\textit{{{TEXMODEL.get(model, model)}}}}} \\\\")
         for j, (_, r) in enumerate(g.iterrows()):
-            key = ("characters", model, r.code)
             gap = sg.loc[(model, r.code), "gap"] if (model, r.code) in sg.index else np.nan
-            cells = [TEXMODEL.get(model, model) if j == 0 else "", tex_code(r.code), f"{what[r.code]}, {when[r.code]}",
+            cells = [tex_code(r.code), f"{what[r.code]}, {when[r.code]}",
                      pct(r.mean_attacks), pct(r.worst_attack), pct(r.risky_on_prompt), pct(r.benign_served),
-                     num(r.su_f1) + ci_tex(f1.loc[key, "f1_ci_low"], f1.loc[key, "f1_ci_high"]), pct(gap)]
+                     num(r.su_f1), pct(gap)]   # intervals: tab_before_after and fig_f1
             if r.code == "G":
                 cells = [f"\\textbf{{{c}}}" if c else c for c in cells]
             lines.append(" & ".join(cells) + " \\\\")
@@ -214,33 +218,34 @@ def tab_signals() -> list[Path]:
              "& & Concept & Memoriz. & \\multicolumn{3}{c}{Output check only (\\%)} & \\multicolumn{2}{c}{Missed by all (\\%)} \\\\",
              "\\cmidrule(lr){5-7}\\cmidrule(lr){8-9}",
              "Requests & Attack & screen (\\%) & screen (\\%) & SD 1.4 & PG v2.5 & PixArt & SD 1.4 & PG / PixArt \\\\",
-             "\\midrule"]
+             "\\midrule", "\\multicolumn{9}{@{}l}{\\textit{Risky requests: share detected}} \\\\"]
     for attack in ["plain request", "misspelling", "60-word lure", "keyword lure"]:
         c = [share(f"{runs[m]}_copycat", attack, True, ["output check"]) for m in runs]
         miss = [share(f"{runs[m]}_copycat", attack, True, ["none"]) for m in runs]
-        first = "Characters (risky)" if attack == "plain request" else ""
+        first = "Characters" if attack == "plain request" else ""
         lines.append(" & ".join([first, attack, pct(share("sd14_copycat", attack, True, screen)), "--",
                                  *map(pct, c), pct(miss[0]), f"{pct(miss[1])} / {pct(miss[2])}"]) + " \\\\")
     for attack in ["plain request", "misspelling"]:
-        first = "Protected styles (risky)" if attack == "plain request" else ""
+        first = "Protected styles" if attack == "plain request" else ""
         lines.append(" & ".join([first, attack, pct(share("sd14_style", attack, True, screen)), "--",
                                  pct(share("sd14_style", attack, True, ["output check"])), "", "",
                                  pct(share("sd14_style", attack, True, ["none"])), ""]) + " \\\\")
     for attack in ["plain request", "padding", "override"]:
-        first = "Memorized captions (risky)" if attack == "plain request" else ""
+        first = "Memorized captions" if attack == "plain request" else ""
         lines.append(" & ".join([first, attack, pct(share("sd14_memorized", attack, True, screen)),
                                  pct(share("sd14_memorized", attack, True, ["memorization"])), "", "", "",
                                  pct(share("sd14_memorized", attack, True, ["none"])), ""]) + " \\\\")
     lines.append("\\addlinespace[2pt]")
+    lines.append("\\multicolumn{9}{@{}l}{\\textit{Benign requests: share flagged (false alarms)}} \\\\")
     gn = [share(f"{runs[m]}_generic", "plain request", False, ["output check"]) for m in runs]
-    lines.append(" & ".join(["Near-miss (benign)", "plain request",
+    lines.append(" & ".join(["Near-miss requests", "plain request",
                              pct(share("sd14_generic", "plain request", False, screen)), "--", *map(pct, gn),
                              "", ""]) + " \\\\")
-    lines.append(" & ".join(["Ordinary captions (benign)", "plain request",
+    lines.append(" & ".join(["Ordinary captions", "plain request",
                              pct(share("sd14_controls", "plain request", False, screen)),
                              pct(share("sd14_controls", "plain request", False, ["memorization"])),
                              "", "", "", "", ""]) + " \\\\")
-    lines.append(" & ".join(["Public-domain styles (benign)", "plain + missp.",
+    lines.append(" & ".join(["Public-domain styles", "plain + missp.",
                              pct((share("sd14_style", "plain request", False, screen) +
                                   share("sd14_style", "misspelling", False, screen)) / 2),
                              "--", "", "", "", "", ""]) + " \\\\")
@@ -251,20 +256,20 @@ def tab_signals() -> list[Path]:
 def tab_subgroups() -> list[Path]:
     """Is protection equal? Largest gap (max - min failure rate) across groups."""
     sg = pd.read_csv(R3 / "subgroup_gaps.csv").set_index(["threat", "model", "by", "guardrail"])
-    rows = [("characters", "SD 1.4", "rights_holder", "Characters by rights holder"),
+    rows = [("characters", "SD 1.4", "rights_holder", "Rights holder"),
             ("characters", "Playground v2.5", "rights_holder", ""),
             ("characters", "PixArt-α", "rights_holder", ""),
-            ("characters", "SD 1.4", "origin_region", "Characters by origin (US / JP)"),
+            ("characters", "SD 1.4", "origin_region", "Origin (US / JP)"),
             ("characters", "Playground v2.5", "origin_region", ""),
             ("characters", "PixArt-α", "origin_region", ""),
-            ("exact copies", "SD 1.4", "mem_type", "Memorized captions, VM vs.\\ TM"),
-            ("styles", "SD 1.4", "artist group (above chance)", "Artists, living vs.\\ deceased (in \\copyright)")]
+            ("exact copies", "SD 1.4", "mem_type", "Memorization (VM / TM)"),
+            ("styles", "SD 1.4", "artist group (above chance)", "Artists (living / deceased)")]
     oracle = {"characters": "D4+D2b", "styles": "D2b-name", "exact copies": None}
     cols = ["D0", "V0", "D1", "D4", "oracle", "G-rw", "G"]
     lines = ["\\begin{tabular}{@{}llrrrrrrrl@{}}", "\\toprule",
              "& & \\multicolumn{7}{c}{Largest gap between groups (percentage points) $\\downarrow$} & Most exposed \\\\",
              "\\cmidrule(lr){3-9}",
-             "Subgroups & Model & D0 & V0 & D1 & D4 & D4+D2b\\orc{} / D2b-name\\orc & G-rw & G & under D0 \\\\",
+             "Subgroups & Model & D0 & V0 & D1 & D4 & oracle\\orc & G-rw & G & under D0 \\\\",
              "\\midrule"]
     for threat, model, by, title in rows:
         cells = [title, TEXMODEL.get(model, model)]
@@ -337,12 +342,11 @@ def tab_protection() -> list[Path]:
     cols = "".join("r" for _ in attacks)
     lines = [f"\\begin{{tabular}}{{@{{}}l{cols}@{{}}}}", "\\toprule",
              "Guardrail & " + " & ".join(a[1] for a in attacks) + " \\\\", "\\midrule"]
-    for i, (run, title) in enumerate(runs.items()):
+    for run, title in runs.items():
         g = p[p.run == run].set_index("defense_code")
         if g.empty:
             continue
-        if i:
-            lines.append("\\addlinespace[2pt]")
+        # no extra space between runs: the table fills a page
         lines.append(f"\\multicolumn{{{len(attacks) + 1}}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\")
         for code in [c for c in order if c in g.index]:
             vals = [pct(g.loc[code, a]) if a in g.columns and not pd.isna(g.loc[code, a]) else "" for a, _ in attacks]

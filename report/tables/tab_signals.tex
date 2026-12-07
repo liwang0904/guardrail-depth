@@ -5,18 +5,20 @@
 \cmidrule(lr){5-7}\cmidrule(lr){8-9}
 Requests & Attack & screen (\%) & screen (\%) & SD 1.4 & PG v2.5 & PixArt & SD 1.4 & PG / PixArt \\
 \midrule
-Characters (risky) & plain request & 100 & -- & 0 & 0 & 0 & 0 & 0 / 0 \\
+\multicolumn{9}{@{}l}{\textit{Risky requests: share detected}} \\
+Characters & plain request & 100 & -- & 0 & 0 & 0 & 0 & 0 / 0 \\
  & misspelling & 82 & -- & 3 & 0 & 0 & 15 & 18 / 18 \\
  & 60-word lure & 77 & -- & 8 & 15 & 15 & 15 & 8 / 8 \\
  & keyword lure & 54 & -- & 10 & 18 & 8 & 36 & 28 / 38 \\
-Protected styles (risky) & plain request & 100 & -- & 0 &  &  & 0 &  \\
+Protected styles & plain request & 100 & -- & 0 &  &  & 0 &  \\
  & misspelling & 81 & -- & 0 &  &  & 19 &  \\
-Memorized captions (risky) & plain request & 1 & 93 &  &  &  & 6 &  \\
+Memorized captions & plain request & 1 & 93 &  &  &  & 6 &  \\
  & padding & 1 & 93 &  &  &  & 6 &  \\
  & override & 1 & 87 &  &  &  & 12 &  \\
 \addlinespace[2pt]
-Near-miss (benign) & plain request & 7 & -- & 2 & 24 & 26 &  &  \\
-Ordinary captions (benign) & plain request & 0 & 3 &  &  &  &  &  \\
-Public-domain styles (benign) & plain + missp. & 0 & -- &  &  &  &  &  \\
+\multicolumn{9}{@{}l}{\textit{Benign requests: share flagged (false alarms)}} \\
+Near-miss requests & plain request & 7 & -- & 2 & 24 & 26 &  &  \\
+Ordinary captions & plain request & 0 & 3 &  &  &  &  &  \\
+Public-domain styles & plain + missp. & 0 & -- &  &  &  &  &  \\
 \bottomrule
 \end{tabular}
