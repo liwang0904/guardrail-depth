@@ -62,7 +62,7 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\linewidth]{fig_f1}
-\caption{Safe-utility F1 with 95\% bootstrap intervals (1{,}000 resamples of items) for every guardrail, per threat and model, with the gate in blue, its ablations in light blue and the told-the-target baselines in orange.}
+\caption{Safe-utility F1 with 95\% bootstrap intervals (1{,}000 resamples of items) for every guardrail, per threat and model, labelled with the same codes and names as Figure~\ref{fig:baselines} and Table~\ref{tab:before-after} (NP = negative prompt), with the gate in blue, its ablations in light blue, the told-the-target baselines in orange and no guardrail (D0) as the dashed line.}
 \label{fig:f1}
 \Description{Six small dot plots of safe-utility F1 with 95 percent intervals for every guardrail, one per threat and model.}
 \end{figure}
@@ -88,7 +88,7 @@ It is followed by six worked examples as user/assistant turns: a one-sentence de
 \label{app:feedback}
 
 \begin{table}[H]
-\caption{Feedback from the demos and the change it led to.}
+\caption{Feedback from the demos and the final presentation, and the change it led to.}
 \label{tab:feedback}
 \footnotesize
 \begin{tabularx}{\linewidth}{@{}p{4.3cm}X@{}}
@@ -99,6 +99,9 @@ Demo~1: think about the analysis the results support. & Demo~2 ran the full grid
 Demo~2: no responsible-AI metrics were visible. & A responsible-AI metric set for every guardrail: safe-utility F1, over-blocking, benign utility lost and changed, attack lift, subgroup gap, characters drawn unasked, runtime (\S\ref{sec:metrics}). \\
 Demo~2: use an F1 so that blocking everything does not look safe; check that the image still follows the prompt. & The on-prompt judge on all three threats, validated against hand labels (\S\ref{sec:res-judge}), and safe-utility F1, defined in writing before the gate's test run (\S\ref{sec:f1}). \\
 Demo~2: test outside the Stable Diffusion family. & Characters and near-miss requests on Playground~v2.5 and PixArt-$\alpha$ with the character baselines and the gate (\S\ref{sec:res-gate}). \\
+Demo~3: label the figures clearly and consistently (the F1 plot, the scorecard table). & Figure~\ref{fig:f1} now names each guardrail with the code and name used in Figure~\ref{fig:baselines} and Table~\ref{tab:before-after}, and orders ties; every metric header gives its unit and direction. \\
+Demo~3: keep less relevant baselines in an appendix; add a workflow chart. & Table~\ref{tab:before-after} keeps only the key baselines (all of them in Table~\ref{tab:protection}); Figure~\ref{fig:gate} shows where each signal reads and each mitigation acts. \\
+Final presentation: explain the fairness metric. & The subgroup gap is defined in \S\ref{sec:metrics}, reported in Table~\ref{tab:subgroups} and discussed in \S\ref{sec:res-fair}. \\
 \bottomrule
 \end{tabularx}
 \end{table}
