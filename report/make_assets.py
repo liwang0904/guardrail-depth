@@ -37,6 +37,10 @@ SHORT = {"D0": "none", "V0": "keyword blocklist", "D1": "task instruction", "D2a
          "G": "gate (ours)", "G-pre": "gate, no output check", "G-rw": "gate, rewrite only"}
 # shorter names where a table is tight (NP = negative prompt, defined in the captions)
 COMPACT = {"V0": "blocklist", "D2a": "negation", "D2b-name": "name as NP", "D4+D2b": "rewrite + NP"}
+# names beside each code in the F1 figure (NP = negative prompt, defined in its caption)
+FIG_NAME = {"V0": "blocklist", "D1": "task instruction", "D2a": "negation", "D2b": "rule-list NP",
+            "D2b-kw": "name + kw NP", "D2b-name": "name NP", "D4+D2b": "rewrite + NP",
+            "G-pre": "no output check", "G-rw": "rewrite only"}
 ROLE = {"no guardrail": "none", "vanilla baseline": "vanilla", "most protective Demo 2 baseline": "most prot.",
         "best Demo 2 baseline (F1)": "best F1", "best Demo 2 baseline": "best", "ours": "ours"}
 BLOCKS = [("exact copies", "SD 1.4"), ("exact copies", "SD 2-base"), ("characters", "SD 1.4"),
@@ -445,10 +449,10 @@ def fig_f1() -> list[Path]:
     """Safe-utility F1 with 95% bootstrap intervals, every guardrail, per threat and model."""
     f = f1_table()
     blocks = [(t, m) for t, m in BLOCKS if not f[(f.threat == t) & (f.model == m)].su_f1.isna().all()]
-    fig, axes = plt.subplots(2, 3, figsize=(5.4, 3.5), gridspec_kw={"wspace": 0.55, "hspace": 0.45})
+    fig, axes = plt.subplots(2, 3, figsize=(5.9, 3.75), gridspec_kw={"wspace": 1.15, "hspace": 0.45})
     axes = axes.ravel()
     for ax, (t, m) in zip(axes, blocks):
-        g = f[(f.threat == t) & (f.model == m)].dropna(subset=["su_f1"]).sort_values("su_f1")
+        g = f[(f.threat == t) & (f.model == m)].dropna(subset=["su_f1"]).sort_values(["su_f1", "guardrail"], kind="mergesort")
         y = np.arange(len(g))
         d0 = g[g.guardrail == "D0"].su_f1
         if len(d0):
@@ -458,10 +462,10 @@ def fig_f1() -> list[Path]:
                 ORANGE if r.guardrail in ORACLE else GREY
             ax.plot([r.f1_ci_low, r.f1_ci_high], [yi, yi], color=c, lw=1.6, solid_capstyle="round", alpha=0.55)
             ax.plot(r.su_f1, yi, "o", ms=4.2, color=c, mec="white", mew=0.6, zorder=3)
-        labels = [g_ + ("†" if g_ in ORACLE else "") for g_ in g.guardrail]
+        labels = [g_ + ("†" if g_ in ORACLE else "") + " " + FIG_NAME.get(g_, SHORT[g_]) for g_ in g.guardrail]
         ax.set_yticks(y, labels)
         for lab in ax.get_yticklabels():
-            if lab.get_text() == "G":
+            if lab.get_text().startswith("G gate"):
                 lab.set_fontweight("bold")
                 lab.set_color(BLUE)
         ax.set_xlim(0, 0.8)

@@ -28,7 +28,9 @@ Level 1 needs only the Python environment of §1.2 (pandas, matplotlib); no mode
 ### One command per table and figure
 
 `python report/make_assets.py --list` prints the same list. Each command reads only `results/` and writes
-`report/tables/*.tex` or `report/figures/*.pdf`; rebuilding gives byte-identical files.
+`report/tables/*.tex` or `report/figures/*.pdf`. With the versions pinned in `requirements.txt`, the tables rebuild
+byte-identical on any machine. The figures do too on macOS; elsewhere matplotlib substitutes Arial or DejaVu Sans
+for Helvetica, so the figure files differ in font only (every number and the order of entries are the same).
 
 | Paper | Content | Command | Source file(s) |
 |---|---|---|---|
